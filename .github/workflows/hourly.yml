@@ -1,0 +1,31 @@
+name: Send v2ray configs
+
+on:
+  schedule:
+    - cron: "30 4-18 * * *"   # هر ساعت، ۷:۳۰ تا ۲۱:۳۰ به وقت تهران
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  send-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install requests
+
+      - name: Run bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_USER: barry-far
+          GITHUB_REPO: V2ray-Config
+          GITHUB_BRANCH: main
+          CONFIG_PATH: Sub1.txt
+        run: python v2ray_bot.py
