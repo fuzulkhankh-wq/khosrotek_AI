@@ -17,7 +17,12 @@ CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 MAX_MESSAGE_LEN = 3500
 MAX_LINES = 40
-
+PROMO_TEXT = (
+    "📣 <b>کانال ما رو به دیگران معرفی کنید</b>\n\n"
+    "🚀 <b>Khosrotek</b>\n"
+    "💎 مخزن تکنولوژی و کانفیگ‌های رایگان\n"
+    "🔗 https://t.me/khosrotek"
+)
 RAW_URL = (
     f"https://raw.githubusercontent.com/"
     f"{GITHUB_USER}/{GITHUB_REPO}/{GITHUB_BRANCH}/{CONFIG_PATH}"
@@ -111,8 +116,11 @@ def main():
         print(f"✅ پیام {i} از {len(messages)} ارسال شد")
         time.sleep(3)
 
-    print(f"🎉 {len(picked)} کانفیگ در {len(messages)} پیام ارسال شد")
+    # پیام معرفی کانال، بعد از کانفیگ‌ها
+    send_message(PROMO_TEXT)
+    print("📣 پیام معرفی کانال ارسال شد")
 
+    print(f"🎉 {len(picked)} کانفیگ + پیام معرفی ارسال شد")
 
 if __name__ == "__main__":
     main()
