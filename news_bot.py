@@ -102,7 +102,11 @@ def fetch_feed(source, url):
 
 
 def format_item(item):
-    parts = [f"📰 <b>{html.escape(item['title'])}</b>"]
+    title = (
+        f'<a href="{html.escape(item["link"], quote=True)}">'
+        f'{html.escape(item["title"])}</a>'
+    )
+    parts = [f"📰 <b>{title}</b>"]
     if item["summary"]:
         summary = item["summary"]
         if len(summary) >= 220:
@@ -112,7 +116,6 @@ def format_item(item):
     if item["dt"]:
         meta += " | 🕒 " + item["dt"].astimezone(TEHRAN).strftime("%H:%M")
     parts.append(meta)
-    parts.append(f"🔗 {html.escape(item['link'])}")
     return "\n\n".join(parts)
 
 
@@ -175,6 +178,7 @@ def main():
         print(f"✅ {item['source']}: {item['title'][:60]}")
         time.sleep(2)
 
+    time.sleep(5)
     send_message(PROMO_TEXT)
     print("📣 پیام معرفی کانال ارسال شد")
 
