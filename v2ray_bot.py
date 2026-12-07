@@ -1,82 +1,113 @@
 #!/usr/bin/env python3
-import requests
+import html
 import os
-import base64
 import time
-from zoneinfo import ZoneInfo
 
-TEHRAN = ZoneInfo("Asia/Tehran")
+import requests
 
-# === تنظیمات repo (باید اینجا تغییر دهید) ===
-GITHUB_USER = "your-github-username"  # یوزرنیم خود شما در GitHub
-GITHUB_REPO = "your-repo-name"        # اسم ریپازیتوری خودتان
-CONFIG_PATH = "Sub1.txt"              # مسیر فایل داخل repo
-# ===========================================
+GITHUB_USER = os.environ.get("GITHUB_USER", "barry-far")
+GITHUB_REPO = os.environ.get("GITHUB_REPO", "V2ray-Config")
+GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
+CONFIG_PATH = os.environ.get("CONFIG_PATH", "Sub1.txt")
 
-GITHUB_API = f"https://api.github.com/repos/{GITHUB_USER}/{GITHUB_REPO}/contents/{CONFIG_PATH}"
+TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
-def parse_v2ray_config(text):
-    """
-    پارسر کانفیگ‌هايه v2ray/vmess/vless/trojan/ss/hysteria2
-    """
-    protocols = {
-        "vmess": "🔷 Vmess",
-        "vless": "🟢 Vless", 
-        "trojan": "🔴 Trojan",
-        "ss": "🟦 ShadowSocks",
-        "hysteria2": "🟪 Hysteria2",
-    }
-    
-    results = []
-    for line in text.strip().split("\n"):
-        line = line.strip()
-        if not line:
-            continue
-        if "://" in line:
-            protocol_part, uri_part = line.split("://", 1)
-            protocol = protocol_part.lower().strip()
-            proto_name = protocols.get(protocol, f"⚪ {protocol.upper()}")
-            results.append(f"{proto_name}: {uri_part}")
-    
-    return results
+MAX_MESSAGE_LEN = 3500   # سقف تلگرام 4096 است
+MAX_LINES = 40           # حداکثر کانفیگ در هر پیام
 
-def send_message_to_telegram(token, chat_id, text, parse_mode="Markdown"):
-    """رسال پیام تک‌تکه به تلگرام"""
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    data = {"chat_id": chat_id, "text": text, "parse_mode": parse_mode}
-    requests.post(url, data=data)
-    time.sleep(0.5)  # تاخیر ۰.۵ ثانیه
+RAW_URL = (
+    f"https://raw.githubusercontent.com/"
+    f"{GITHUB_USER}/{GITHUB_REPO}/{GITHUB_BRANCH}/{CONFIG_PATH}"
+)
+
+PROTOCOLS = {
+    "vmess": "🔷 Vmess",
+    "vless": "🟢 Vless",
+    "trojan": "🔴 Trojan",
+    "ss": "🟦 ShadowSocks",
+    "hysteria2": "🟪 Hysteria2",
+    "hy2": "🟪 Hysteria2",
+    "tuic": "🟩 TUIC",
+}
+
 
 def fetch_config():
-    """فایل را از GitHub می‌گیرد"""
-    headers = {"User-Agent": "MausBot/1.0"}
-    r = requests.get(GITHUB_API, headers=headers)
+    r = requests.get(RAW_URL, timeout=30)
     if r.status_code != 200:
-        return None
-    file_data = r.json()
-    content = base64.b64decode(file_data["content"]).decode("utf-8", errors="replace")
-    return content
+        raise SystemExit(f"❌ دانلود فایل ناموفق: {r.status_code} از {RAW_URL}")
+    return r.text
+
+
+def parse_configs(text):
+    seen, out = set(), []
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "://" not in line:
+            continue
+        proto = line.split("://", 1)[0].lower().strip()
+        if line in seen:
+            continue
+        seen.add(line)
+        label = PROTOCOLS.get(proto, f"⚪ {proto.upper()}")
+        out.append((label, line))
+    return out
+
+
+def build_messages(configs):
+    head = "📋 کانفیگ‌های v2ray\n\n"
+    buf, count = head, 0
+    for i, (label, cfg) in enumerate(configs, start=1):
+        block = f"{i}. {label}\n<code>{html.escape(cfg)}</code>\n\n"
+        if count and (len(buf) + len(block) > MAX_MESSAGE_LEN or count >= MAX_LINES):
+            yield buf
+            buf, count = head, 0
+        buf += block
+        count += 1
+    if count:
+        yield buf
+
+
+def send_message(text):
+    url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+    for _ in range(5):
+        r = requests.post(
+            url,
+            data={
+                "chat_id": CHAT_ID,
+                "text": text,
+                "parse_mode": "HTML",
+                "disable_web_page_preview": "true",
+            },
+            timeout=30,
+        )
+        if r.status_code == 200:
+            return
+        if r.status_code == 429:
+            wait = r.json().get("parameters", {}).get("retry_after", 5)
+            print(f"⏳ محدودیت تلگرام، {wait} ثانیه صبر...")
+            time.sleep(wait + 1)
+            continue
+        raise SystemExit(f"❌ تلگرام خطا داد {r.status_code}: {r.text[:300]}")
+    raise SystemExit("❌ ارسال بعد از چند تلاش ناموفق بود")
+
 
 def main():
-    text = fetch_config()
-    
-    if text:
-        configs = parse_v2ray_config(text)
-        
-        token = «redacted 14 chars»("TELEGRAM_BOT_TOKEN")
-        chat_id = os.environ.get("TELEGRAM_CHAT_ID")
-        
-        if configs:
-            for i, config in enumerate(configs):
-                message = f"📋 کانفیگ {i+1} از `{GITHUB_USER}/{GITHUB_REPO}`:\n`{config}`"
-                if token and chat_id:
-                    send_message_to_telegram(token, chat_id, message)
-                else:
-                    print(message)
-        else:
-            print("❌ فرمت کانفیگ تشخیص داده نشد")
-    else:
-        print("❌ فایل دریافت نشد")
+    if not TOKEN or not CHAT_ID:
+        raise SystemExit("❌ سکرت TELEGRAM_BOT_TOKEN یا TELEGRAM_CHAT_ID خالی است")
+
+    configs = parse_configs(fetch_config())
+    if not configs:
+        raise SystemExit("❌ هیچ کانفیگی در فایل پیدا نشد")
+
+    messages = list(build_messages(configs))
+    for i, msg in enumerate(messages, start=1):
+        send_message(msg)
+        print(f"✅ پیام {i} از {len(messages)} ارسال شد")
+        time.sleep(3)
+
+    print(f"🎉 مجموعاً {len(configs)} کانفیگ در {len(messages)} پیام ارسال شد")
+
 
 if __name__ == "__main__":
     main()
