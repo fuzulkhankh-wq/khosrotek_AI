@@ -1,8 +1,7 @@
 name: Send tech news
 
 on:
-  schedule:
-    - cron: "30 5,11,17 * * *"   # ۹:۰۰، ۱۵:۰۰، ۲۱:۰۰ به وقت تهران
+  
   workflow_dispatch:
 
 permissions:
