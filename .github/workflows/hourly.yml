@@ -22,10 +22,12 @@ jobs:
 
       - name: Run bot
         env:
+                  env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           GITHUB_USER: barry-far
           GITHUB_REPO: V2ray-Config
           GITHUB_BRANCH: main
-          CONFIG_PATH: Sub1.txt
+          SAMPLE_SIZE: "10"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python v2ray_bot.py
