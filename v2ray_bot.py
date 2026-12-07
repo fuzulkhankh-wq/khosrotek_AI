@@ -125,17 +125,24 @@ def build_messages(configs):
 
 def send_message(text):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
-    for _ in range(5):
-        r = requests.post(
-            url,
-            data={
-                "chat_id": CHAT_ID,
-                "text": text,
-                "parse_mode": "HTML",
-                "disable_web_page_preview": "true",
-            },
-            timeout=30,
-        )
+    for attempt in range(6):
+        try:
+            r = requests.post(
+                url,
+                data={
+                    "chat_id": CHAT_ID,
+                    "text": text,
+                    "parse_mode": "HTML",
+                    "disable_web_page_preview": "true",
+                },
+                timeout=30,
+            )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+            wait = 5 * (attempt + 1)
+            print(f"⚠️ قطع ارتباط با تلگرام ({exc.__class__.__name__}) — {wait} ثانیه صبر...")
+            time.sleep(wait)
+            continue
+
         if r.status_code == 200:
             return
         if r.status_code == 429:
@@ -144,6 +151,7 @@ def send_message(text):
             time.sleep(wait + 1)
             continue
         raise SystemExit(f"❌ تلگرام خطا داد {r.status_code}: {r.text[:300]}")
+
     raise SystemExit("❌ ارسال بعد از چند تلاش ناموفق بود")
 
 
