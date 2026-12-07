@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import html
 import os
+import random
 import time
 
 import requests
@@ -9,12 +10,13 @@ GITHUB_USER = os.environ.get("GITHUB_USER", "barry-far")
 GITHUB_REPO = os.environ.get("GITHUB_REPO", "V2ray-Config")
 GITHUB_BRANCH = os.environ.get("GITHUB_BRANCH", "main")
 CONFIG_PATH = os.environ.get("CONFIG_PATH", "Sub1.txt")
+SAMPLE_SIZE = int(os.environ.get("SAMPLE_SIZE", "10"))   # چند کانفیگ تصادفی
 
 TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
-MAX_MESSAGE_LEN = 3500   # سقف تلگرام 4096 است
-MAX_LINES = 40           # حداکثر کانفیگ در هر پیام
+MAX_MESSAGE_LEN = 3500
+MAX_LINES = 40
 
 RAW_URL = (
     f"https://raw.githubusercontent.com/"
@@ -96,17 +98,20 @@ def main():
     if not TOKEN or not CHAT_ID:
         raise SystemExit("❌ سکرت TELEGRAM_BOT_TOKEN یا TELEGRAM_CHAT_ID خالی است")
 
-    configs = parse_configs(fetch_config())
-    if not configs:
+    all_configs = parse_configs(fetch_config())
+    if not all_configs:
         raise SystemExit("❌ هیچ کانفیگی در فایل پیدا نشد")
 
-    messages = list(build_messages(configs))
+    picked = random.sample(all_configs, min(SAMPLE_SIZE, len(all_configs)))
+    print(f"📦 از {len(all_configs)} کانفیگ، {len(picked)} تا انتخاب شد")
+
+    messages = list(build_messages(picked))
     for i, msg in enumerate(messages, start=1):
         send_message(msg)
         print(f"✅ پیام {i} از {len(messages)} ارسال شد")
         time.sleep(3)
 
-    print(f"🎉 مجموعاً {len(configs)} کانفیگ در {len(messages)} پیام ارسال شد")
+    print(f"🎉 {len(picked)} کانفیگ در {len(messages)} پیام ارسال شد")
 
 
 if __name__ == "__main__":
