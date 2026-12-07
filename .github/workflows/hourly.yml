@@ -1,7 +1,6 @@
 name: Send v2ray configs
 
 on:
-    
   workflow_dispatch:
 
 permissions:
