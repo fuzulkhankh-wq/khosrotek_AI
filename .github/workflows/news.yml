@@ -27,8 +27,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          NEWS_PER_RUN: "5"
-          NEWS_MAX_AGE_HOURS: "14"
+          NEWS_PER_RUN: "1"
+          NEWS_MAX_AGE_HOURS: "6"
         run: python news_bot.py
 
       - name: Save state
