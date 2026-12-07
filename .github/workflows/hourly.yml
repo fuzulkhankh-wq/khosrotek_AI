@@ -1,8 +1,7 @@
 name: Send v2ray configs
 
 on:
-  schedule:
-    - cron: "30 4-18 * * *"   # هر ساعت، ۷:۳۰ تا ۲۱:۳۰ به وقت تهران
+    
   workflow_dispatch:
 
 permissions:
